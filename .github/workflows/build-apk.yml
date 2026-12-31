@@ -42,11 +42,61 @@ jobs:
         working-directory: BellaBotApp
         run: npm ci
 
+      - name: Typecheck and face-logic tests
+        working-directory: BellaBotApp
+        run: |
+          npx tsc --noEmit
+          node scripts/test-face-logic.mjs
+
       - name: Build release APK
         working-directory: BellaBotApp/android
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace assembleRelease
+          ./gradlew --no-daemon --stacktrace assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+
+      - name: Verify APK
+        run: |
+          APK=BellaBotApp/android/app/build/outputs/apk/release/app-release.apk
+          AAPT="$ANDROID_HOME/build-tools/34.0.0/aapt"
+          test -f "$APK"
+          "$AAPT" dump badging "$APK" | tee /tmp/apk-badging.txt
+          grep -q "sdkVersion:'23'" /tmp/apk-badging.txt
+          grep -q "armeabi-v7a" /tmp/apk-badging.txt
+          grep -q "arm64-v8a" /tmp/apk-badging.txt
+          if grep -E "uses-permission: name='android.permission.(INTERNET|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|SYSTEM_ALERT_WINDOW)'" /tmp/apk-badging.txt; then
+            echo "APK still declares a permission that the face-only app should not need"
+            exit 1
+          fi
+          unzip -l "$APK" | tee /tmp/apk-list.txt
+          for face in angry cute default dizzy happy sleepy wink; do
+            grep -q "res/.*\\.webp" /tmp/apk-list.txt
+          done
+          python3 - <<'PY'
+          import zipfile
+          apk = "BellaBotApp/android/app/build/outputs/apk/release/app-release.apk"
+          expected = {
+            7313: "angry.webp",
+            9717: "cute.webp",
+            6877: "default.webp",
+            9428: "dizzy.webp",
+            6239: "happy.webp",
+            8864: "sleepy.webp",
+            6561: "wink.webp",
+          }
+          with zipfile.ZipFile(apk) as z:
+            names = z.namelist()
+            webp_sizes = {z.getinfo(n).file_size for n in names if n.endswith(".webp")}
+            missing = [name for size, name in expected.items() if size not in webp_sizes]
+            if missing:
+              raise SystemExit(f"APK is missing face images: {missing}")
+            blocked = [n for n in names if "can_service" in n or n.endswith(".dex") and False]
+            if any("can_service" in n for n in names):
+              raise SystemExit("APK still contains CAN service binaries")
+            dex = b"".join(z.read(n) for n in names if n.endswith(".dex"))
+            if b"CANBus" in dex or b"can_service" in dex:
+              raise SystemExit("APK still contains CAN bus classes")
+          print("APK contains all seven face images and no CAN bus payload")
+          PY
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

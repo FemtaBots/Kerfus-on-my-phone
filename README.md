@@ -4,11 +4,13 @@ An offline, fan-made BellaBot face companion for Android. It uses the face image
 
 ## Interact with the face
 
-- **Tap** the screen to cycle through happy, cute, wink, dizzy, sleepy and default expressions.
-- **Press and hold** to give Kerfuś a little pet and show the cute expression.
-- Leave the app alone and Kerfuś will occasionally wink.
+- **Tap** the screen to cycle through every face image: default, happy, cute, wink, dizzy, sleepy, and angry.
+- **Press and hold** for 450 ms to pet Kerfuś and show the cute expression.
+- Leave the app alone and Kerfuś will occasionally wink, then return to the default face.
 
-The phone build is face-only. It does not need a BellaBot nearby, does not connect to a robot, and does not register or start the original CAN bus control module. It runs offline.
+The idle wink uses `wink.webp` because that file is the one-eye wink. The pet action uses `cute.webp` because that file is the wide-eyed open-mouth expression. The resting face is `default.webp`.
+
+The phone build is face-only. It does not need a BellaBot nearby, does not connect to a robot, and does not include the original CAN bus control module or service binaries. It runs offline.
 
 ## Android support
 
@@ -32,6 +34,8 @@ From the repository root:
 ```bash
 cd BellaBotApp
 npm ci
+npx tsc --noEmit
+node scripts/test-face-logic.mjs
 cd android
 ./gradlew assembleRelease
 ```

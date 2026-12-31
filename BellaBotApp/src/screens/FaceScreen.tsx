@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, StatusBar, StyleSheet } from 'react-native';
+import { Image, ImageSourcePropType, Pressable, StatusBar, StyleSheet } from 'react-native';
 
 import angryFace from '../../assets/faces/angry.webp';
 import cuteFace from '../../assets/faces/cute.webp';
@@ -8,8 +8,19 @@ import dizzyFace from '../../assets/faces/dizzy.webp';
 import happyFace from '../../assets/faces/happy.webp';
 import sleepyFace from '../../assets/faces/sleepy.webp';
 import winkFace from '../../assets/faces/wink.webp';
+import {
+  CUTE_FACE,
+  DEFAULT_FACE,
+  FaceName,
+  IDLE_CHECK_MS,
+  LONG_PRESS_MS,
+  WINK_DURATION_MS,
+  WINK_FACE,
+  nextTapFace,
+  shouldIdleWink,
+} from '../faceLogic';
 
-const faceFiles = {
+const faceFiles: Record<FaceName, ImageSourcePropType> = {
   angry: angryFace,
   cute: cuteFace,
   default: defaultFace,
@@ -19,37 +30,42 @@ const faceFiles = {
   wink: winkFace,
 };
 
-type FaceName = keyof typeof faceFiles;
-
-const tapFaces: FaceName[] = ['happy', 'cute', 'wink', 'dizzy', 'sleepy', 'default'];
-
 const FaceScreen = (): JSX.Element => {
-  const [faceName, setFaceName] = useState<FaceName>('default');
-  const tapCount = useRef(0);
+  const [faceName, setFaceName] = useState<FaceName>(DEFAULT_FACE);
+  const faceNameRef = useRef<FaceName>(DEFAULT_FACE);
   const lastInteraction = useRef(Date.now());
+  const lastWink = useRef(0);
   const longPressFired = useRef(false);
+  const winkTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  // A small wink now and then makes the still face feel a little more alive.
+  const showFace = (next: FaceName) => {
+    faceNameRef.current = next;
+    setFaceName(next);
+  };
+
   useEffect(() => {
-    let blinkTimeout: ReturnType<typeof setTimeout> | undefined;
-
     const idleTimer = setInterval(() => {
-      if (Date.now() - lastInteraction.current < 6500) {
+      const now = Date.now();
+      if (!shouldIdleWink(now, lastInteraction.current, lastWink.current, faceNameRef.current)) {
         return;
       }
 
-      setFaceName('wink');
-      blinkTimeout = setTimeout(() => {
-        if (Date.now() - lastInteraction.current >= 6800) {
-          setFaceName('default');
+      lastWink.current = now;
+      showFace(WINK_FACE);
+      if (winkTimeout.current !== undefined) {
+        clearTimeout(winkTimeout.current);
+      }
+      winkTimeout.current = setTimeout(() => {
+        if (Date.now() - lastInteraction.current >= IDLE_CHECK_MS) {
+          showFace(DEFAULT_FACE);
         }
-      }, 350);
-    }, 8000);
+      }, WINK_DURATION_MS);
+    }, IDLE_CHECK_MS);
 
     return () => {
       clearInterval(idleTimer);
-      if (blinkTimeout !== undefined) {
-        clearTimeout(blinkTimeout);
+      if (winkTimeout.current !== undefined) {
+        clearTimeout(winkTimeout.current);
       }
     };
   }, []);
@@ -61,15 +77,13 @@ const FaceScreen = (): JSX.Element => {
     }
 
     lastInteraction.current = Date.now();
-    const nextFace = tapFaces[tapCount.current % tapFaces.length];
-    tapCount.current += 1;
-    setFaceName(nextFace);
+    showFace(nextTapFace(faceNameRef.current));
   };
 
   const handleLongPress = () => {
     longPressFired.current = true;
     lastInteraction.current = Date.now();
-    setFaceName('cute');
+    showFace(CUTE_FACE);
   };
 
   return (
@@ -78,7 +92,7 @@ const FaceScreen = (): JSX.Element => {
       style={styles.container}
       onPress={handleTap}
       onLongPress={handleLongPress}
-      delayLongPress={450}
+      delayLongPress={LONG_PRESS_MS}
       accessibilityRole="button"
       accessibilityLabel="BellaBot face. Tap to change expression or press and hold to pet."
     >
