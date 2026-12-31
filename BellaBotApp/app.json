@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "BellaBotApp",
-    "slug": "BellaBotApp",
+    "name": "Kerfuś",
+    "slug": "kerfus-on-my-phone",
     "version": "1.0.0",
     "orientation": "landscape",
     "icon": "./assets/icon_big.png",
@@ -9,7 +9,7 @@
     "splash": {
       "image": "./assets/icon_big.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#000000"
     },
     "ios": {
       "supportsTablet": true
@@ -17,7 +17,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon_small.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#000000"
       },
       "package": "com.unsw.bellabot"
     },

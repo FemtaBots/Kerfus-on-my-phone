@@ -1,41 +1,43 @@
-# H11AJobSeeker
+# Kerfus on My Phone
 
-This repository contains the decompilation and development of applications related to the Bellabot, a Pudutech food delivery robot. We sought to gain more granular control over the bot, and this is the result of our work.
+An offline, fan-made BellaBot face companion for Android. It uses the face images already included in the BellaBotApp source and opens directly to the face.
 
-## Main Developed Code
+## Interact with the face
 
-### BellaBotApp
-- **Frontend:** 
-  - Code: `BellaBotApp/App.tsx`, `BellaBotApp/src`
-  - Testing: `BellaBotApp/cypress`
-- **Backend:** 
-  - Code: `BellaBotApp/android/src/java/com/unsw/bellabot`
-  - Testing: `BellaBotApp/android/src/androidTest/java/com/unsw/bellabot`
+- **Tap** the screen to cycle through happy, cute, wink, dizzy, sleepy and default expressions.
+- **Press and hold** to give Kerfuś a little pet and show the cute expression.
+- Leave the app alone and Kerfuś will occasionally wink.
 
-### ROS
-- **Files of Interest:** 
-  - `ros-bellabot/android_tutorial_pubsub/src/org/ros/android/android_tutorial_pubsub`
-  - Notable files: `DoublePub.java`, `IntPub.java`, `MainActivity.java`
-- **Custom ROS Messages:**
-  - Directory: `ros-bellabot/customROSMsgs`
+The phone build is face-only. It does not need a BellaBot nearby, does not connect to a robot, and does not register or start the original CAN bus control module. It runs offline.
 
-## Applications
+## Android support
 
-### BellaBotApp
-BellaBotApp is our main application that combines a Java API backend with a React Native user-friendly frontend.
+The Android project has a minimum SDK level of 23. Android 8.1 (API 27), used by the Huawei ALE-L21 with LineageOS 15.1, is above that minimum.
 
-### JobeeekerApp
-JobeeekerApp is a thin native Java/Kotlin reference implementation of our Java API. It serves as a reference for future developers.
+## Get the APK
 
-### ros-bellabot
-ros-bellabot is the ROS wrapper for our API. It allows a development device connected to the bot via a shared network connection to subscribe to the bot's ROS topics. The directory `ros-bellabot/customROSMsgs` contains a Python script to run on a developer machine connected to the bot via ROS, polling the bot's statistics.
+A GitHub Actions workflow builds a release APK on every push to `master`, and can also be started manually:
 
-## Decompilation Output
+1. Open the **Actions** tab.
+2. Select **Build Kerfuś APK**.
+3. Open a successful run and download the `kerfus-phone-apk` artifact.
+4. Extract the ZIP and install `app-release.apk` on the phone.
 
-### DecompiledJadx2
-- Directory: `decompiledJadx2/sources`
-- Contains the most complete decompilation output of the original proprietary Pudutech applications.
+Use the APK produced by this workflow for the face-only phone app. The older APKs in `BellaBotApp/apks` belong to the original BellaBot project and are not this phone edition.
 
-### DecompiledAssets
-- Directory: `decompiledAssets`
-- Contains decompiled assets from the bot and decompiled Pudutech `.so` files in C/C++.
+## Build locally
+
+From the repository root:
+
+```bash
+cd BellaBotApp
+npm ci
+cd android
+./gradlew assembleRelease
+```
+
+The APK is written to `BellaBotApp/android/app/build/outputs/apk/release/app-release.apk`.
+
+## Project background
+
+The repository retains the upstream BellaBot research, manuals, and source files. This phone edition reuses the existing face assets and the Expo / React Native Android project as its build base. It is an unofficial fan project and is not affiliated with Carrefour or Pudu Robotics.
